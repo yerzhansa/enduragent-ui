@@ -21,6 +21,7 @@ import {
   SelectItem,
   Page,
   InlineConfirmation,
+  InfoTooltip,
   PALETTES,
   applyPalette,
   paletteById,
@@ -47,6 +48,12 @@ createRoot(root).render(
         <Button>Portal action</Button>
       </PopoverContent>
     </Popover>
+    <p className="flex items-center gap-1">
+      Fictional helper text.
+      <InfoTooltip label="About the helper" title="Helper detail">
+        Fictional detail
+      </InfoTooltip>
+    </p>
     <Dialog>
       <DialogTrigger render={<Button />}>Open dialog</DialogTrigger>
       <DialogContent>

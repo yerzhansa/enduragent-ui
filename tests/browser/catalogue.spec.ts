@@ -53,6 +53,32 @@ for (const id of readyIds)
         await expect(page.locator('[data-slot="popover-content"]')).toBeVisible();
         await page.keyboard.press("Escape");
       }
+      if (id.startsWith("shared-info-tooltip")) {
+        const trigger = page.locator('[data-slot="info-tooltip-trigger"]');
+        const content = page.locator('[data-slot="info-tooltip-content"]');
+        await trigger.hover();
+        await expect(content).toBeVisible();
+        await page.mouse.move(0, 0);
+        await expect(content).toHaveCount(0);
+        await trigger.click();
+        await page.mouse.move(0, 0);
+        await expect(content).toBeVisible();
+        await expect(trigger).toBeFocused();
+        await trigger.click();
+        await page.mouse.move(0, 0);
+        await expect(content).toHaveCount(0);
+        await page.locator("#preview-stage").click({ position: { x: 4, y: 4 } });
+        await page.keyboard.press("Tab");
+        await expect(trigger).toBeFocused();
+        await expect(content).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(content).toHaveCount(0);
+        await expect(trigger).toBeFocused();
+        await trigger.hover();
+        await expect(content).toHaveCSS("width", "252px");
+        await expect(content).toHaveCSS("border-radius", "6px");
+        await expect(content).toHaveCSS("font-size", "12px");
+      }
       await info.attach("representative", {
         body: await page.locator("#preview-stage").screenshot(),
         contentType: "image/png",

@@ -34,6 +34,16 @@ export async function provePackedBrowser({ consumer, url, tarball }) {
     await page.keyboard.press("Escape");
     await expect(popup).toBeHidden();
     await expect(page.getByRole("button", { name: "Open popover" })).toBeFocused();
+    await page.getByRole("button", { name: "About the helper" }).hover();
+    const tip = page.locator('[data-slot="info-tooltip-content"]');
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveCSS("width", "252px");
+    await expect(tip).toHaveCSS("border-radius", "6px");
+    await expect(tip).toHaveCSS("font-size", "12px");
+    await expect(tip).toHaveCSS("line-height", "19.5px");
+    await expect(page.locator('main [data-slot="info-tooltip-content"]')).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await expect(tip).toHaveCount(0);
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(15, 21, 32)");
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
