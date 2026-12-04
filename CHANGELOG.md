@@ -1,5 +1,13 @@
 # @enduragent/ui
 
+## 0.4.0
+
+### Minor Changes
+
+- 49250ec: Add `InfoTooltip`, an ⓘ button that shows optional detail on hover, keyboard focus, or click.
+
+  User-facing: Short helper text can now offer more detail behind an ⓘ button.
+
 ## 0.3.1
 
 ### Patch Changes
