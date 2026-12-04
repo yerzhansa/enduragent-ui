@@ -1,209 +1,331 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { InfoTooltip } from "../src/components/info-tooltip";
 
-const LABEL = "About training zones";
-const BODY = "Zones come from your latest threshold test.";
+const LABEL = "How replacing a Plan works";
+const BODY = "After you approve, the old Plan’s workouts from tomorrow on come off first.";
 
-function Zones(props: { readonly title?: string }) {
-  return (
+function popup(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-slot="info-tooltip-content"]');
+}
+
+async function opened(): Promise<HTMLElement> {
+  await waitFor(() => {
+    expect(popup()).not.toBeNull();
+  });
+  const element = popup();
+  if (element === null) throw new TypeError("info tooltip popup missing");
+  return element;
+}
+
+async function closed(): Promise<void> {
+  await waitFor(() => {
+    expect(popup()).toBeNull();
+  });
+}
+
+function renderTip(): HTMLElement {
+  render(
     <>
-      <button type="button">Before</button>
-      <InfoTooltip label={LABEL} title={props.title}>
+      <InfoTooltip label={LABEL} title="Replacing a Plan">
         {BODY}
       </InfoTooltip>
-      <button type="button">After</button>
-    </>
+      <button type="button">Next control</button>
+    </>,
   );
-}
-
-const trigger = () => screen.getByRole("button", { name: LABEL });
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 600)));
-
-async function expectClosed() {
-  await waitFor(() => expect(screen.queryByText(BODY)).not.toBeInTheDocument());
-  expect(trigger()).toHaveAttribute("aria-expanded", "false");
-}
-
-async function expectOpen() {
-  expect(await screen.findByText(BODY)).toBeVisible();
-  expect(trigger()).toHaveAttribute("aria-expanded", "true");
+  return screen.getByRole("button", { name: LABEL });
 }
 
 describe("InfoTooltip", () => {
-  it("renders the default trigger as a named native button with collapsed state", () => {
-    render(<Zones />);
+  it("is a collapsed button named by its label, with its text hidden until asked for", () => {
+    const trigger = renderTip();
 
-    expect(trigger().tagName).toBe("BUTTON");
-    expect(trigger()).toHaveAttribute("type", "button");
-    expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(BODY)).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(trigger).toHaveAttribute("data-slot", "info-tooltip-trigger");
+    expect(screen.queryByText(BODY)).toBeNull();
   });
 
-  it("opens on hover and closes when the pointer leaves", async () => {
+  it("shows on hover and hides when the pointer leaves", async () => {
     const user = userEvent.setup();
-    render(<Zones />);
+    const trigger = renderTip();
 
-    await user.hover(trigger());
-    await expectOpen();
+    await user.hover(trigger);
+    const content = await opened();
+    expect(content).toHaveTextContent("Replacing a Plan");
+    expect(content).toHaveTextContent(BODY);
 
-    await user.unhover(trigger());
-    await expectClosed();
+    await user.unhover(trigger);
+    await closed();
   });
 
-  it("stays open after the pointer leaves when a click pinned it", async () => {
+  it("shows on keyboard focus without moving focus, and hides when focus moves on", async () => {
     const user = userEvent.setup();
-    render(<Zones />);
-
-    await user.click(trigger());
-    await user.unhover(trigger());
-    await settle();
-
-    await expectOpen();
-  });
-
-  it("opens on keyboard focus without moving focus, and closes when focus leaves", async () => {
-    const user = userEvent.setup();
-    render(<Zones />);
-    screen.getByRole("button", { name: "Before" }).focus();
+    const trigger = renderTip();
 
     await user.tab();
-    await expectOpen();
-    expect(trigger()).toHaveFocus();
+    expect(trigger).toHaveFocus();
+    const content = await opened();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-controls", content.id);
+    expect(screen.getByRole("dialog", { name: "Replacing a Plan" })).toHaveAccessibleDescription(
+      BODY,
+    );
+
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(trigger).not.toHaveFocus();
+    await closed();
+  });
+
+  it("stays open when Enter is pressed on a focused trigger", async () => {
+    const user = userEvent.setup();
+    const trigger = renderTip();
 
     await user.tab();
-    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
-    await expectClosed();
+    await opened();
+    await user.keyboard("{Enter}");
+
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(popup()).not.toBeNull();
+  });
+
+  it("opens on click, stays open after the pointer leaves, and closes on a second click", async () => {
+    const user = userEvent.setup();
+    const trigger = renderTip();
+
+    await user.click(trigger);
+    await opened();
+    await user.unhover(trigger);
+    expect(popup()).not.toBeNull();
+
+    await user.click(trigger);
+    await closed();
+  });
+
+  it("stays open when a hovered trigger is clicked after the hover delay", async () => {
+    const user = userEvent.setup();
+    const trigger = renderTip();
+
+    await user.hover(trigger);
+    await opened();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await user.click(trigger);
+    await user.unhover(trigger);
+
+    expect(popup()).not.toBeNull();
   });
 
   it("closes on Escape and keeps focus on the trigger", async () => {
     const user = userEvent.setup();
-    render(<Zones />);
-    screen.getByRole("button", { name: "Before" }).focus();
+    const trigger = renderTip();
 
-    await user.tab();
-    await expectOpen();
+    await user.click(trigger);
+    await opened();
     await user.keyboard("{Escape}");
 
-    await expectClosed();
-    expect(trigger()).toHaveFocus();
+    await closed();
+    expect(trigger).toHaveFocus();
   });
 
-  it("returns focus to the trigger when Escape closes it from inside", async () => {
+  it("closes only itself on Escape inside a sheet that closes on Escape", async () => {
     const user = userEvent.setup();
+    const closeSheet = vi.fn();
     render(
-      <>
-        <button type="button">Before</button>
+      <aside
+        onKeyDown={(event) => {
+          if (event.key === "Escape") closeSheet();
+        }}
+      >
         <InfoTooltip label={LABEL}>
-          {BODY} <a href="#help">How to fix this</a>
+          <a href="https://enduragent.icu/help">How to get those rides</a>
         </InfoTooltip>
-      </>,
+      </aside>,
     );
-    screen.getByRole("button", { name: "Before" }).focus();
+    const trigger = screen.getByRole("button", { name: LABEL });
+
+    await user.click(trigger);
+    await opened();
+    await user.keyboard("{Escape}");
+    await closed();
+    expect(closeSheet).not.toHaveBeenCalled();
+
+    await user.click(trigger);
+    await opened();
     await user.tab();
-    await user.tab();
-    expect(screen.getByRole("link", { name: "How to fix this" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    await closed();
+    expect(trigger).toHaveFocus();
+    expect(closeSheet).not.toHaveBeenCalled();
 
     await user.keyboard("{Escape}");
+    expect(closeSheet).toHaveBeenCalledOnce();
+  });
 
-    await expectClosed();
-    expect(trigger()).toHaveFocus();
+  it("closes when the athlete clicks elsewhere", async () => {
+    const user = userEvent.setup();
+    const trigger = renderTip();
+
+    await user.click(trigger);
+    await opened();
+    await user.click(screen.getByRole("button", { name: "Next control" }));
+
+    await closed();
+  });
+
+  it("names the tooltip by its label when it has no title", async () => {
+    const user = userEvent.setup();
+    render(<InfoTooltip label="What ending a Plan keeps">{BODY}</InfoTooltip>);
+
+    await user.click(screen.getByRole("button", { name: "What ending a Plan keeps" }));
+
+    await opened();
+    expect(screen.getByRole("dialog", { name: "What ending a Plan keeps" })).toHaveTextContent(
+      BODY,
+    );
+  });
+
+  it("lets the keyboard reach a link inside the tooltip and returns focus to the trigger on Escape", async () => {
+    const user = userEvent.setup();
+    render(
+      <InfoTooltip label={LABEL}>
+        <a href="https://enduragent.icu/help">How to get those rides</a>
+      </InfoTooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: LABEL });
+
+    await user.click(trigger);
+    await opened();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "How to get those rides" })).toHaveFocus();
+    expect(popup()).not.toBeNull();
+
+    await user.keyboard("{Escape}");
+    await closed();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("runs a link trigger's own click and does not pin the tooltip open", async () => {
+    const user = userEvent.setup();
+    const follow = vi.fn();
+    render(
+      <InfoTooltip
+        label="Hidden rides"
+        title="60 activities hidden by Strava"
+        trigger={
+          <a href="#hidden" aria-label="60 hidden by Strava. How to fix this" onClick={follow} />
+        }
+        triggerContent="How to fix this"
+      >
+        Strava keeps these rides from AI tools.
+      </InfoTooltip>,
+    );
+    const link = screen.getByRole("link", { name: "60 hidden by Strava. How to fix this" });
+
+    await user.hover(link);
+    await opened();
+    await user.click(link);
+
+    expect(follow).toHaveBeenCalledOnce();
+    await closed();
+  });
+
+  it("renders the default trigger as a native button that does not submit forms", () => {
+    const trigger = renderTip();
+
+    expect(trigger.tagName).toBe("BUTTON");
+    expect(trigger).toHaveAttribute("type", "button");
+  });
+
+  it("toggles with Enter and Space once closed", async () => {
+    const user = userEvent.setup();
+    const trigger = renderTip();
+    await user.tab();
+    await opened();
+    await user.keyboard("{Escape}");
+    await closed();
+
+    await user.keyboard("{Enter}");
+    await opened();
+    await user.keyboard("{Enter}");
+    await closed();
+    await user.keyboard(" ");
+    await opened();
+    await user.keyboard(" ");
+    await closed();
+    expect(trigger).toHaveFocus();
   });
 
   it("still opens on keyboard focus after a press that did not focus the trigger", async () => {
     const user = userEvent.setup();
-    render(<Zones />);
-    fireEvent.pointerDown(trigger());
-    fireEvent.pointerUp(trigger());
-    screen.getByRole("button", { name: "Before" }).focus();
+    const trigger = renderTip();
+    fireEvent.pointerDown(trigger);
+    fireEvent.pointerUp(trigger);
 
     await user.tab();
 
-    await expectOpen();
+    expect(trigger).toHaveFocus();
+    await opened();
   });
 
-  it("toggles with Enter and Space", async () => {
-    const user = userEvent.setup();
-    render(<Zones />);
-    screen.getByRole("button", { name: "Before" }).focus();
-    await user.tab();
-    await user.keyboard("{Escape}");
-    await expectClosed();
-
-    await user.keyboard("{Enter}");
-    await expectOpen();
-    await user.keyboard("{Enter}");
-    await expectClosed();
-    await user.keyboard(" ");
-    await expectOpen();
-    await user.keyboard(" ");
-    await expectClosed();
-    expect(trigger()).toHaveFocus();
-  });
-
-  it("toggles on click without the click's own focus closing it again", async () => {
-    const user = userEvent.setup();
-    render(<Zones />);
-
-    await user.click(trigger());
-    await settle();
-    await expectOpen();
-    expect(trigger()).toHaveFocus();
-
-    await user.click(trigger());
-    await expectClosed();
-  });
-
-  it("names the popup with the title and links it to the trigger", async () => {
-    const user = userEvent.setup();
-    render(<Zones title="Training zones" />);
-
-    await user.click(trigger());
-
-    const popup = screen.getByRole("dialog", { name: "Training zones" });
-    expect(popup).toHaveAccessibleDescription(BODY);
-    expect(trigger()).toHaveAttribute("aria-controls", popup.id);
-    expect(trigger()).toHaveFocus();
-  });
-
-  it("names an untitled popup with the label", async () => {
-    const user = userEvent.setup();
-    render(<Zones />);
-
-    await user.click(trigger());
-
-    expect(screen.getByRole("dialog", { name: LABEL })).toHaveAccessibleDescription(BODY);
-  });
-
-  it("uses a custom link trigger that keeps its own name", async () => {
+  it("keeps a link trigger's own name and opens it on keyboard focus", async () => {
     const user = userEvent.setup();
     render(
-      <>
-        <button type="button">Before</button>
-        <InfoTooltip
-          label={LABEL}
-          trigger={<a href="#restricted" aria-label="60 hidden by Strava. How to fix this" />}
-          triggerContent="60 hidden by Strava"
-        >
-          {BODY}
-        </InfoTooltip>
-      </>,
+      <InfoTooltip
+        label="Hidden rides"
+        trigger={<a href="#hidden" aria-label="60 hidden by Strava. How to fix this" />}
+        triggerContent="How to fix this"
+      >
+        Strava keeps these rides from AI tools.
+      </InfoTooltip>,
     );
     const link = screen.getByRole("link", { name: "60 hidden by Strava. How to fix this" });
-    expect(link).toHaveAttribute("href", "#restricted");
-    expect(link).toHaveTextContent("60 hidden by Strava");
-    expect(screen.queryByRole("button", { name: LABEL })).not.toBeInTheDocument();
+    expect(link).toHaveAttribute("href", "#hidden");
+    expect(link).toHaveTextContent("How to fix this");
+    expect(screen.queryByRole("button", { name: "Hidden rides" })).toBeNull();
 
-    await user.hover(link);
-    expect(await screen.findByText(BODY)).toBeVisible();
-    expect(link).toHaveAttribute("aria-expanded", "true");
-    await user.unhover(link);
-    await waitFor(() => expect(screen.queryByText(BODY)).not.toBeInTheDocument());
-
-    screen.getByRole("button", { name: "Before" }).focus();
     await user.tab();
+
     expect(link).toHaveFocus();
-    expect(await screen.findByText(BODY)).toBeVisible();
+    expect(await opened()).toHaveTextContent("Strava keeps these rides from AI tools.");
+  });
+
+  it("keeps a keyboard peek open while Tab moves into a link inside it", async () => {
+    const user = userEvent.setup();
+    render(
+      <InfoTooltip label={LABEL}>
+        <a href="https://enduragent.icu/help">How to get those rides</a>
+      </InfoTooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: LABEL });
+
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    await opened();
+    await user.tab();
+
+    expect(screen.getByRole("link", { name: "How to get those rides" })).toHaveFocus();
+    expect(popup()).not.toBeNull();
+  });
+
+  it("shows a link trigger's tooltip on hover again after the link was followed", async () => {
+    const user = userEvent.setup();
+    render(
+      <InfoTooltip
+        label="Hidden rides"
+        trigger={<a href="#hidden" aria-label="60 hidden by Strava. How to fix this" />}
+        triggerContent="How to fix this"
+      >
+        Strava keeps these rides from AI tools.
+      </InfoTooltip>,
+    );
+    const link = screen.getByRole("link", { name: "60 hidden by Strava. How to fix this" });
+
+    await user.click(link);
+    await closed();
+    await user.unhover(link);
+    await user.hover(link);
+
+    await opened();
   });
 });

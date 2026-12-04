@@ -13,6 +13,20 @@ interface InfoTooltipProps {
   readonly side?: "top" | "bottom" | "left" | "right";
 }
 
+type Reveal = "closed" | "peek" | "pinned";
+
+function nextReveal(reveal: Reveal, open: boolean, reason: string, navigates: boolean): Reveal {
+  if (reason === "trigger-press") {
+    if (navigates) return "closed";
+    return open || reveal === "peek" ? "pinned" : "closed";
+  }
+  if (reason === "trigger-hover") {
+    if (open) return reveal === "closed" ? "peek" : reveal;
+    return reveal === "peek" ? "closed" : reveal;
+  }
+  return open ? "peek" : "closed";
+}
+
 const defaultTriggerClasses =
   "grid size-6 shrink-0 appearance-none place-items-center bg-transparent p-0 text-ink-2 transition-colors hover:text-ink focus-visible:text-ink motion-reduce:transition-none";
 const contentClasses =
@@ -26,26 +40,41 @@ function InfoTooltip({
   triggerContent,
   side = "top",
 }: InfoTooltipProps) {
-  const [open, setOpen] = React.useState(false);
+  const [reveal, setReveal] = React.useState<Reveal>("closed");
   const pointerFocus = React.useRef(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const popupRef = React.useRef<HTMLDivElement>(null);
+  const customTrigger = trigger !== undefined;
 
-  function handleOpenChange(next: boolean) {
-    if (!next && popupRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
-    setOpen(next);
+  function close() {
+    if (popupRef.current?.contains(document.activeElement) === true) triggerRef.current?.focus();
+    setReveal("closed");
+  }
+
+  function closeOnEscape(event: React.KeyboardEvent) {
+    if (event.key !== "Escape" || reveal === "closed") return;
+    event.stopPropagation();
+    close();
   }
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
+    <PopoverPrimitive.Root
+      open={reveal !== "closed"}
+      onOpenChange={(open, details) => {
+        const next = nextReveal(reveal, open, details.reason, customTrigger);
+        if ((next !== "closed") !== open) details.cancel();
+        if (next === "closed") close();
+        else setReveal(next);
+      }}
+    >
       <PopoverPrimitive.Trigger
-        data-slot="info-tooltip-trigger"
-        render={trigger === undefined ? undefined : React.cloneElement(trigger, { role: "link" })}
-        nativeButton={trigger === undefined}
-        openOnHover
-        aria-label={trigger === undefined ? label : undefined}
-        className={trigger === undefined ? defaultTriggerClasses : undefined}
         ref={triggerRef}
+        render={trigger === undefined ? undefined : React.cloneElement(trigger, { role: "link" })}
+        nativeButton={!customTrigger}
+        openOnHover
+        data-slot="info-tooltip-trigger"
+        aria-label={customTrigger ? undefined : label}
+        className={customTrigger ? undefined : defaultTriggerClasses}
         onPointerDown={() => {
           pointerFocus.current = true;
         }}
@@ -53,9 +82,12 @@ function InfoTooltip({
           pointerFocus.current = false;
         }}
         onFocus={() => {
-          if (!pointerFocus.current) setOpen(true);
+          if (!pointerFocus.current) {
+            setReveal((current) => (current === "closed" ? "peek" : current));
+          }
           pointerFocus.current = false;
         }}
+        onKeyDown={closeOnEscape}
       >
         {triggerContent}
         <Info className="flex-none" size={14} strokeWidth={2.25} aria-hidden="true" />
@@ -69,6 +101,7 @@ function InfoTooltip({
             className={contentClasses}
             initialFocus={false}
             finalFocus={false}
+            onKeyDown={closeOnEscape}
           >
             {title === undefined ? null : (
               <PopoverPrimitive.Title render={<b />} className="mb-1 block font-medium text-ink">

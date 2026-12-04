@@ -44,6 +44,12 @@ export async function provePackedBrowser({ consumer, url, tarball }) {
     await expect(page.locator('main [data-slot="info-tooltip-content"]')).toHaveCount(0);
     await page.mouse.move(0, 0);
     await expect(tip).toHaveCount(0);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "About the helper" })).toBeFocused();
+    await expect(tip).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Open dialog", exact: true })).toBeFocused();
+    await expect(tip).toHaveCount(0);
     await page.emulateMedia({ colorScheme: "dark" });
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(15, 21, 32)");
     await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));

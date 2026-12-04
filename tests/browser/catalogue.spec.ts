@@ -60,20 +60,37 @@ for (const id of readyIds)
         await expect(content).toBeVisible();
         await page.mouse.move(0, 0);
         await expect(content).toHaveCount(0);
-        await trigger.click();
-        await page.mouse.move(0, 0);
-        await expect(content).toBeVisible();
-        await expect(trigger).toBeFocused();
-        await trigger.click();
-        await page.mouse.move(0, 0);
-        await expect(content).toHaveCount(0);
         await page.locator("#preview-stage").click({ position: { x: 4, y: 4 } });
         await page.keyboard.press("Tab");
         await expect(trigger).toBeFocused();
         await expect(content).toBeVisible();
-        await page.keyboard.press("Escape");
-        await expect(content).toHaveCount(0);
-        await expect(trigger).toBeFocused();
+        if (id.endsWith("default")) {
+          await page.keyboard.press("Enter");
+          await expect(content).toBeVisible();
+          await page.keyboard.press("Escape");
+          await expect(content).toHaveCount(0);
+          await expect(trigger).toBeFocused();
+          await trigger.hover();
+          await expect(content).toBeVisible();
+          await page.waitForTimeout(600);
+          await trigger.click();
+          await page.mouse.move(0, 0);
+          await expect(content).toBeVisible();
+          await expect(trigger).toBeFocused();
+          await trigger.click();
+          await page.mouse.move(0, 0);
+          await expect(content).toHaveCount(0);
+        } else {
+          await page.keyboard.press("Tab");
+          await expect(page.getByRole("link", { name: "How to get those rides" })).toBeFocused();
+          await page.keyboard.press("Escape");
+          await expect(content).toHaveCount(0);
+          await expect(trigger).toBeFocused();
+          await trigger.click();
+          await expect(page).toHaveURL(/#hidden-rides$/);
+          await expect(content).toHaveCount(0);
+          await page.mouse.move(0, 0);
+        }
         await trigger.hover();
         await expect(content).toHaveCSS("width", "252px");
         await expect(content).toHaveCSS("border-radius", "6px");
