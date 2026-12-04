@@ -18,6 +18,7 @@ export {
 } from "./theme/applyPalette.js";
 export * from "./components/card.js";
 export * from "./components/dialog.js";
+export * from "./components/info-tooltip.js";
 export * from "./components/select.js";
 export * from "./patterns/Page.js";
 export * from "./patterns/InlineConfirmation.js";

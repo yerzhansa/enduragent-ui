@@ -13,6 +13,8 @@ export const readyIds = [
   "shared-controls--cards",
   "shared-controls--dialogs",
   "shared-controls--popovers",
+  "shared-info-tooltip--default",
+  "shared-info-tooltip--link-trigger",
   "shared-controls--pages",
   "shared-artifacts--plain",
   "shared-artifacts--with-evidence",

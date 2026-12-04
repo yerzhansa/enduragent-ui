@@ -32,7 +32,7 @@ Use one consumer CSS entry with one Tailwind compiler:
 
 The stylesheet supplies tokens, local fonts, animation definitions, Tailwind aliases, and package-relative registration of the distributed component classes. Keep preflight and utilities in the consumer entry. Add the consumer's source paths and viewport behavior there. Consumer classes passed through `className` use the shared token-aware `cn` merge behavior.
 
-The package exports controls, `Page`, `InlineConfirmation`, `buttonVariants`, `cn`, and palette functions and types from its root. Presentation components include:
+The package exports controls, including `InfoTooltip` for optional detail behind an ⓘ button, `Page`, `InlineConfirmation`, `buttonVariants`, `cn`, and palette functions and types from its root. Presentation components include:
 
 - Chat turns, message content, reply actions, composer controls, attachment previews, and queued messages.
 - Question cards, choices, free-text editors, and recorded answers.
