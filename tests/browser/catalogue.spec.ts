@@ -95,6 +95,7 @@ for (const id of readyIds)
         await expect(content).toHaveCSS("width", "252px");
         await expect(content).toHaveCSS("border-radius", "6px");
         await expect(content).toHaveCSS("font-size", "12px");
+        if (id.endsWith("link-trigger")) expect((await content.boundingBox())?.x).toBe(8);
       }
       await info.attach("representative", {
         body: await page.locator("#preview-stage").screenshot(),

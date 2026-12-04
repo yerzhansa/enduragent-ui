@@ -93,7 +93,12 @@ function InfoTooltip({
         <Info className="flex-none" size={14} strokeWidth={2.25} aria-hidden="true" />
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Positioner side={side} sideOffset={8} className="isolate z-50">
+        <PopoverPrimitive.Positioner
+          side={side}
+          sideOffset={8}
+          collisionPadding={8}
+          className="isolate z-50"
+        >
           <PopoverPrimitive.Popup
             ref={popupRef}
             data-slot="info-tooltip-content"
