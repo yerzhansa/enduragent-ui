@@ -38,6 +38,7 @@ The package exports controls, including `InfoTooltip` for optional detail behind
 - Question cards, choices, free-text editors, and recorded answers.
 - Artifact cards, progress displays, workout lists, evidence, metrics, disclosures, notices, and before/after comparisons.
 - Weekly summaries, compact trends with accessible data tables, selectable rides, ride metrics, and factual callouts.
+- Timeline parts: day and week dividers, loading, failed and start status rows, a floating pill button, one-line receipts, a find bar, a month grid with day dots, a facts row and an action row. They import only React and Lucide, so a consumer can copy their files before a release reaches it.
 
 Storybook composes these components with fictional inputs for Chat, Training, and Plan states. Consumers own question sequencing, training calculations, attachment processing, persistence, activation, and recovery. Components receive display-ready values and callbacks; they do not import consumer stores or services. The only public CSS entry is `@enduragent/ui/tailwind.css`. Palette persistence, system-theme subscriptions, and native integrations stay in the application.
 

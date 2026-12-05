@@ -22,6 +22,10 @@ import {
   Page,
   InlineConfirmation,
   InfoTooltip,
+  TimelineDivider,
+  FloatingPillButton,
+  MonthGrid,
+  FactsRow,
   PALETTES,
   applyPalette,
   paletteById,
@@ -90,6 +94,26 @@ createRoot(root).render(
       focusTarget={null}
       onCancel={() => {}}
       onConfirm={() => {}}
+    />
+    <TimelineDivider variant="day" label="Fictional day" />
+    <FloatingPillButton>Fictional jump</FloatingPillButton>
+    <MonthGrid
+      title="Fictional month"
+      weekdays={["A", "B", "C", "D", "E", "F", "G"]}
+      leadingDays={2}
+      days={[
+        { key: "one", label: "1", accessibleLabel: "Fictional first", marked: true },
+        { key: "two", label: "2", accessibleLabel: "Fictional second", disabled: true },
+      ]}
+      onSelect={() => {}}
+      previousLabel="Fictional previous"
+      nextLabel="Fictional next"
+    />
+    <FactsRow
+      facts={[
+        { id: "a", label: "Fictional fact", value: "42" },
+        { id: "b", label: "Gone" },
+      ]}
     />
     <div className="flex flex-wrap gap-2">
       {PALETTES.map((palette) => (

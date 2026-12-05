@@ -24,6 +24,100 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
   expect(await page.evaluate(() => "enduragentAuth" in window)).toBe(false);
 });
+async function tokenColor(page: Page, token: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
+}
+async function timelineChecks(page: Page, id: string) {
+  const stage = page.locator("#preview-stage");
+  if (id.endsWith("dividers")) {
+    const day = stage.getByRole("separator", { name: "Today · Thu 10 Dec" });
+    await expect(day.locator("span").nth(1)).toHaveCSS("font-size", "12px");
+    await expect(day.locator("span").nth(1)).toHaveCSS("font-weight", "500");
+    await expect(day.locator("span").first()).toHaveCSS("height", "1px");
+    const week = stage.getByRole("separator", { name: "Week 2 · 7–13 Dec" });
+    await expect(week).toHaveCSS("border-top-width", "1px");
+    await expect(week).toHaveCSS("padding-top", "10px");
+    await expect(week.locator("span").first()).toHaveCSS("text-transform", "uppercase");
+    await expect(week.locator("span").first()).toHaveCSS("letter-spacing", "0.3px");
+    await expect(week.locator("span").first()).toHaveCSS(
+      "color",
+      await tokenColor(page, "--ink-2"),
+    );
+  }
+  if (id.endsWith("status")) {
+    await expect(stage.getByRole("status")).toHaveCount(3);
+    const retry = stage.getByRole("button", { name: "Try again" });
+    await expect(retry).toHaveCSS("height", "28px");
+    await expect(retry).toHaveCSS("font-size", "12px");
+  }
+  if (id.endsWith("jump-and-receipts")) {
+    const pill = stage.getByRole("button", { name: "Jump to latest" });
+    await expect(pill).toHaveCSS("height", "32px");
+    await expect(pill).toHaveCSS("border-radius", "9999px");
+    await expect(pill).toHaveCSS("background-color", await tokenColor(page, "--surface"));
+    expect(await pill.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe("none");
+    const dot = stage
+      .getByText("Riding as planned · Long ride, 1 h 40 min")
+      .locator("..")
+      .locator("span")
+      .first();
+    await expect(dot).toHaveCSS("width", "7px");
+    await expect(dot).toHaveCSS("background-color", await tokenColor(page, "--ok"));
+  }
+  if (id.endsWith("find")) {
+    const bar = stage.getByRole("search");
+    await expect(bar).toHaveCSS("height", "52px");
+    const field = bar.getByRole("textbox", { name: "Search your conversation" });
+    const counter = bar.getByRole("status");
+    await field.focus();
+    await expect(field.locator("..")).toHaveCSS(
+      "border-top-color",
+      await tokenColor(page, "--brand"),
+    );
+    await expect(counter).toHaveText("2 of 9");
+    await page.keyboard.press("Enter");
+    await expect(counter).toHaveText("3 of 9");
+    await page.keyboard.press("Shift+Enter");
+    await expect(counter).toHaveText("2 of 9");
+    await field.fill("");
+    await expect(bar.getByRole("button", { name: "Next match" })).toBeDisabled();
+    await expect(bar.getByRole("button", { name: "Done" })).toHaveCSS("height", "32px");
+  }
+  if (id.endsWith("jump-to-date")) {
+    const grid = stage.getByRole("grid", { name: "December 1998" });
+    const selected = grid.getByRole("button", { name: "3 December, has messages" });
+    await expect(selected).toHaveCSS("height", "36px");
+    await expect(selected).toHaveCSS("background-color", await tokenColor(page, "--brand-soft"));
+    await expect(stage.getByRole("button", { name: "Next month" })).toBeDisabled();
+    await grid.getByRole("button", { name: "11 December" }).click({ force: true });
+    await expect(selected.locator("..")).toHaveAttribute("aria-selected", "true");
+    await selected.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(grid.getByRole("button", { name: "4 December, has messages" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(
+      grid.getByRole("button", { name: "4 December, has messages" }).locator(".."),
+    ).toHaveAttribute("aria-selected", "true");
+  }
+  if (id.endsWith("card-rows")) {
+    const facts = stage.locator('[data-slot="facts-row"]');
+    await expect(facts.nth(0).getByRole("term")).toHaveCount(4);
+    await expect(facts.nth(1).getByRole("term")).toHaveCount(3);
+    await expect(facts.nth(0).getByRole("definition").first()).toHaveCSS("font-size", "14px");
+    await expect(facts.nth(0).getByRole("definition").first()).toHaveCSS("font-weight", "600");
+    const primary = stage.getByRole("button", { name: "Ride as planned" });
+    await expect(primary).toHaveCSS("height", "32px");
+    await expect(primary).toHaveCSS("background-color", await tokenColor(page, "--brand"));
+    await expect(stage.getByRole("button", { name: "Not now" })).toBeDisabled();
+  }
+}
 for (const id of readyIds)
   test(`${id} renders`, async ({ page }, info) => {
     await open(page, info, id);
@@ -97,6 +191,7 @@ for (const id of readyIds)
         await expect(content).toHaveCSS("font-size", "12px");
         if (id.endsWith("link-trigger")) expect((await content.boundingBox())?.x).toBe(8);
       }
+      if (id.startsWith("shared-timeline")) await timelineChecks(page, id);
       await info.attach("representative", {
         body: await page.locator("#preview-stage").screenshot(),
         contentType: "image/png",
