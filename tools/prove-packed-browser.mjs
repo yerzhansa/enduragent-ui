@@ -91,6 +91,26 @@ export async function provePackedBrowser({ consumer, url, tarball }) {
       if (asset.endsWith(".woff2"))
         expect((await page.request.get(`${url}/assets/${asset}`)).ok()).toBe(true);
     }
+    const divider = page.getByRole("separator", { name: "Fictional day" });
+    await expect(divider.locator("span").nth(1)).toHaveCSS("font-size", "12px");
+    const jump = page.getByRole("button", { name: "Fictional jump" });
+    await expect(jump).toHaveCSS("height", "32px");
+    await expect(jump).toHaveCSS("border-radius", "9999px");
+    const grid = page.getByRole("grid", { name: "Fictional month" });
+    await expect(grid.getByRole("row")).toHaveCount(2);
+    await expect(grid.getByRole("button", { name: "Fictional first" })).toHaveCSS("height", "36px");
+    await expect(grid.getByRole("button", { name: "Fictional second" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await expect(page.getByRole("button", { name: "Fictional next" })).toBeDisabled();
+    await expect(page.locator('[data-slot="facts-row"]').getByRole("definition")).toHaveText([
+      "42",
+    ]);
+    await expect(page.locator('[data-slot="facts-row"]').getByRole("definition")).toHaveCSS(
+      "font-weight",
+      "600",
+    );
     await provePresentation(page);
     expect(failures).toEqual([]);
     await page.screenshot({ path: "artifacts/packed-proof.png" });
