@@ -50,6 +50,18 @@ const NON_PALETTE_TOKENS = new Set([
   "--scrim",
   "--tint",
   "--chevron",
+  "--hud-bg",
+  "--hud-surface",
+  "--hud-ink",
+  "--hud-ink-2",
+  "--hud-border",
+  "--zone-1",
+  "--zone-2",
+  "--zone-3",
+  "--zone-4",
+  "--zone-5",
+  "--zone-6",
+  "--zone-7",
 ]);
 
 function relativeLuminance(hex: string): number {

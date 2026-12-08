@@ -49,6 +49,19 @@
   --scrollbar-thumb: rgb(217 217 217);
   --scrollbar-thumb-hover: rgb(191 191 191);
 
+  --hud-bg: rgb(15 21 32 / 90%);
+  --hud-surface: #161e2b;
+  --hud-ink: #e6ebf2;
+  --hud-ink-2: #b0bcc9;
+  --hud-border: rgb(255 255 255 / 14%);
+  --zone-1: #8a96a3;
+  --zone-2: #6aa6dc;
+  --zone-3: #6fb383;
+  --zone-4: #e3c04a;
+  --zone-5: #e08a4a;
+  --zone-6: #e86a62;
+  --zone-7: #b48ad6;
+
   --r-chip: 3px;
   --r-ctl: 6px;
   --r-card: 12px;
