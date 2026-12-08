@@ -75,6 +75,18 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-sidebar: var(--sidebar);
+  --color-hud-bg: var(--hud-bg);
+  --color-hud-surface: var(--hud-surface);
+  --color-hud-ink: var(--hud-ink);
+  --color-hud-ink-2: var(--hud-ink-2);
+  --color-hud-border: var(--hud-border);
+  --color-zone-1: var(--zone-1);
+  --color-zone-2: var(--zone-2);
+  --color-zone-3: var(--zone-3);
+  --color-zone-4: var(--zone-4);
+  --color-zone-5: var(--zone-5);
+  --color-zone-6: var(--zone-6);
+  --color-zone-7: var(--zone-7);
 
   --radius-chip: var(--r-chip);
   --radius-ctl: var(--r-ctl);
